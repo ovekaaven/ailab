@@ -4,13 +4,15 @@ import { Cell } from "@/cell.ts"
 import { ContentType } from "@/content"
 import Prompt from "./Prompt.vue"
 import TextResponse from "./TextResponse.vue"
+import MarkdownResponse from "./MarkdownResponse.vue"
 
 defineEmits(["send"])
 
 const model = defineModel<Cell>({required: true})
 
 const componentMap: Record<ContentType, Component> = {
-  "TEXT": TextResponse
+  "TEXT": TextResponse,
+  "MD": MarkdownResponse,
 }
 
 const showPending = computed(() => {

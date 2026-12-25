@@ -1,7 +1,7 @@
 ﻿import type { ModelInfo, ModelOptions, Provider } from "@/provider.ts"
 import type { Cell } from "@/cell.ts"
 import { GoogleGenAI, type Interactions, type Stream } from "@google/genai"
-import { type ContentData, ContentType, TextData } from "@/content.ts"
+import { type ContentData, ContentType, MarkdownData, TextData } from "@/content.ts"
 
 const EXCLUDED_KEYWORDS = [
   "deep-research", // Interactions API only
@@ -85,8 +85,12 @@ export default class GeminiProvider implements Provider {
         for (const data of cell.response) {
           switch (data.type) {
             case ContentType.Text:
-              const content = data as TextData
-              history.push({type: "model_output", content: [{type: "text", text: content.data}]})
+              const text = data as TextData
+              history.push({type: "model_output", content: [{type: "text", text: text.data}]})
+              break
+            case ContentType.Markdown:
+              const markdown = data as MarkdownData
+              history.push({type: "model_output", content: [{type: "text", text: markdown.data}]})
               break
           }
         }
@@ -105,7 +109,9 @@ export default class GeminiProvider implements Provider {
           let starting: ContentData | undefined
           switch (event.step.type) {
             case "model_output":
-              starting = new TextData("")
+              // Gemini generally outputs Markdown
+              starting = new MarkdownData("")
+              starting.streaming = true
               break
           }
           if (starting === undefined) break
@@ -127,23 +133,34 @@ export default class GeminiProvider implements Provider {
           if (current === undefined) break
           switch (event.delta.type) {
             case "text":
-              if (current.type == ContentType.Text) {
-                const content = current as TextData
-                content.data += event.delta.text
+              switch (current.type) {
+                case ContentType.Text:
+                  const text = current as TextData
+                  text.data += event.delta.text
+                  break
+                case ContentType.Markdown:
+                  const markdown = current as TextData
+                  markdown.data += event.delta.text
+                  break
               }
               break
           }
           break
         case "step.stop":
+          const done = steps.get(event.index)
+          if (done === undefined) break
+          done.streaming = undefined
           break
         case "error":
           console.log("Gemini request failed:", event.error)
           cell.error = event.error?.message ?? event.error?.code ?? "Request failed"
+          steps.forEach((step) => step.streaming = undefined)
           cell.processing = undefined
           throw Error(cell.error)
       }
     }
     console.log("GEMINI: processing complete, result:", cell)
+    steps.forEach((step) => step.streaming = undefined)
     cell.processing = undefined
   }
 }
