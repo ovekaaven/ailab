@@ -49,6 +49,7 @@ export default class GeminiProvider implements Provider {
     if (current === undefined || current.processing) return Promise.reject()
 
     current.response = undefined
+    current.error = undefined
 
     // The new Interactions API allows history to be handled in two ways:
     // - send the full history every request, the old-fashioned way.
