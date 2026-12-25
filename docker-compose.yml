@@ -1,0 +1,13 @@
+services:
+  lab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: lab:latest
+    container_name: lab
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    restart: unless-stopped
