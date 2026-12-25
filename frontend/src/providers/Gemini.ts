@@ -70,7 +70,9 @@ export default class GeminiProvider implements Provider {
       return this.processStream(current, stream)
     }).catch((reason) => {
       console.log("Gemini request failed:", reason)
-      current.error = reason.toString()
+      if (current.error === undefined) {
+        current.error = reason.toString()
+      }
       current.processing = undefined
       throw reason
     })
